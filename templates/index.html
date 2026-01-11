@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>YouTube Video Knowledge Assistant</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            color: #333;
+        }
+
+        .container {
+            width: 420px;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        #loader {
+            margin-top: 15px;
+            display: none;
+        }
+
+        #chatSection {
+            display: none;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        #chatBox {
+            height: 200px;
+            border: 1px solid #ddd;
+            padding: 10px;
+            overflow-y: auto;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .user { font-weight: bold; }
+        .bot { color: #444; }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🎥 YouTube Video Knowledge Assistant</h2>
+
+    <input id="videoUrl" placeholder="Paste YouTube video link" />
+    <button onclick="loadVideo()">Load Video</button>
+
+    <div id="loader">⏳ Loading video, please wait...</div>
+
+    <div id="chatSection">
+        <div id="chatBox"></div>
+
+        <input id="question" placeholder="Ask a question" />
+        <button onclick="askQuestion()">Ask</button>
+    </div>
+</div>
+
+<script>
+let videoLoaded = false;
+
+function loadVideo() {
+    const url = document.getElementById("videoUrl").value;
+    const loader = document.getElementById("loader");
+
+    if (!url) {
+        alert("Please paste a YouTube link");
+        return;
+    }
+
+    loader.style.display = "block";
+
+    fetch("/load_video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+    })
+    .then(res => res.json())
+    .then(data => {
+        loader.style.display = "none";
+
+        if (data.success) {
+            videoLoaded = true;
+            document.getElementById("chatSection").style.display = "block";
+        } else {
+            alert(data.error || "Failed to load video");
+        }
+    });
+}
+
+function askQuestion() {
+    if (!videoLoaded) return;
+
+    const q = document.getElementById("question").value;
+    const chatBox = document.getElementById("chatBox");
+
+    if (!q) return;
+
+    chatBox.innerHTML += `<div class="user">You: ${q}</div>`;
+
+    fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q })
+    })
+    .then(res => res.json())
+    .then(data => {
+        chatBox.innerHTML += `<div class="bot">Bot: ${data.answer}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    });
+}
+</script>
+
+</body>
+</html>
